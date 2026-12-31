@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Einen Moment</title>
+<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;font:400 1.05rem/1.45 system-ui,sans-serif;background:#123a63;color:#fff}p{max-width:20rem;padding:1.5rem;text-align:center}</style>
+</head>
+<body>
+<p id="text" role="status">Wird geladen …</p>
+<script type="module">
+// Nimmt den Schlüssel aus dem Link, lässt den Service Worker das Paket entschlüsseln und startet dann die App.
+const sag = t => { document.getElementById('text').textContent = t; };
+const k = location.hash.slice(1) || new URLSearchParams(location.search).get('k') || '';
+try {
+  if (!/^[\w-]{22}$/.test(k)) sag('Hier fehlt etwas. Bitte öffne den ganzen Link, so wie du ihn bekommen hast.');
+  else if (!navigator.serviceWorker || !globalThis.DecompressionStream) sag('Das klappt hier leider nicht. Bitte öffne den Link in Safari, ab iOS 16.4 und nicht im privaten Modus.');
+  else {
+    const reg = await navigator.serviceWorker.register('sw.js'), sw = reg.active || reg.waiting || reg.installing;
+    if (sw.state !== 'activated') await new Promise(f => sw.addEventListener('statechange', () => { if (sw.state === 'activated') f(); }));
+    const { port1, port2 } = new MessageChannel(), antwort = new Promise(f => { port1.onmessage = e => f(e.data); }); sw.postMessage(k, [port2]);
+    const a = await antwort; if (a === 'ok') location.replace('./?k=' + k); else sag(a === 'falsch' ? 'Dieser Link passt nicht mehr. Lass dir einen neuen schicken.' : 'Gerade keine Verbindung. Versuch es gleich noch einmal.');
+  }
+} catch { sag('Das hat nicht geklappt. Bitte öffne den Link in Safari und nicht im privaten Modus.'); }
+</script>
+</body>
+</html>
